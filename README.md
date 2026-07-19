@@ -1,4 +1,4 @@
-# Daily Comfort Shoe Finder
+# ShoeMe
 
 A local web app that recommends daily comfort shoes based on biometrics, pain
 points, activities, and a maximum budget — powered entirely by a local
