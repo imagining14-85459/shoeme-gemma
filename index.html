@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Comfort Shoe Finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="grain-overlay" aria-hidden="true"></div>
+
+<header class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">Local &amp; private &middot; runs entirely on your machine via Ollama</p>
+    <h1>Find shoes that meet<br><span class="hero-accent">your feet</span> where they hurt.</h1>
+    <p class="hero-sub">Tell it your build, your pain points, what you play, and what you'll spend.
+      A local Gemma model measures the fit and hands back real, in-budget picks &mdash; no data ever leaves this browser and your machine.</p>
+  </div>
+  <div class="hero-tagchip" id="model-chip" title="Model used for recommendations">
+    <span class="dot" id="model-dot"></span>
+    <span id="model-name">{{ default_model }}</span>
+  </div>
+</header>
+
+<main>
+  <form id="shoe-form" novalidate>
+
+    <!-- ===================== STEP 01 — BIOMETRICS ===================== -->
+    <section class="panel" id="panel-bio">
+      <div class="panel-head">
+        <span class="panel-index">01</span>
+        <div>
+          <h2>Your build</h2>
+          <p class="panel-hint">The numbers a fitter would ask for.</p>
+        </div>
+      </div>
+
+      <div class="field-grid">
+        <label class="field">
+          <span class="field-label">Height</span>
+          <div class="field-row">
+            <input type="number" id="height-val" min="1" step="1" placeholder="5" required>
+            <select id="height-unit" aria-label="Height unit">
+              <option value="ftin">ft / in</option>
+              <option value="cm">cm</option>
+            </select>
+            <input type="number" id="height-val2" min="0" max="11" step="1" placeholder="8" class="inches-field">
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="field-label">Weight</span>
+          <div class="field-row">
+            <input type="number" id="weight-val" min="1" step="1" placeholder="165" required>
+            <select id="weight-unit" aria-label="Weight unit">
+              <option value="lb">lb</option>
+              <option value="kg">kg</option>
+            </select>
+          </div>
+        </label>
+
+        <label class="field">
+          <span class="field-label">Age</span>
+          <input type="number" id="age" min="1" max="120" step="1" placeholder="34" required>
+        </label>
+
+        <label class="field">
+          <span class="field-label">Gender</span>
+          <select id="gender">
+            <option value="Female">Female</option>
+            <option value="Male">Male</option>
+            <option value="Non-binary">Non-binary</option>
+            <option value="Prefer not to say">Prefer not to say</option>
+          </select>
+        </label>
+
+        <label class="field field-wide">
+          <span class="field-label">Disabilities or mobility considerations <em>(optional)</em></span>
+          <input type="text" id="disabilities" placeholder="e.g. limited ankle mobility, uses a knee brace, diabetic neuropathy">
+        </label>
+      </div>
+    </section>
+
+    <!-- ===================== STEP 02 — PAIN MAP ===================== -->
+    <section class="panel" id="panel-pain">
+      <div class="panel-head">
+        <span class="panel-index">02</span>
+        <div>
+          <h2>Where it hurts</h2>
+          <p class="panel-hint">Tap the points on the figure, or the labels below. Select none if you're pain-free.</p>
+        </div>
+      </div>
+
+      <div class="pain-layout">
+        <div class="pain-figure-wrap">
+          <svg id="pain-figure" viewBox="0 0 240 460" role="img" aria-label="Body diagram for selecting pain points">
+            <!-- silhouette -->
+            <g class="silhouette" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <circle cx="120" cy="38" r="26"/>
+              <path d="M120 64 L120 96"/>
+              <path d="M96 100 Q120 88 144 100 L152 220 Q120 232 88 220 Z"/>
+              <path d="M92 108 L52 138 L44 246"/>
+              <path d="M148 108 L188 138 L196 246"/>
+              <path d="M96 224 L90 330 L86 418"/>
+              <path d="M144 224 L150 330 L154 418"/>
+              <path d="M86 418 L72 438 L104 438 L92 418" fill="currentColor" stroke="none" opacity="0.15"/>
+              <path d="M154 418 L168 438 L136 438 L148 418" fill="currentColor" stroke="none" opacity="0.15"/>
+            </g>
+
+            <!-- pain point markers -->
+            <g id="pain-markers" font-family="IBM Plex Mono, monospace">
+              <circle class="pt" data-pain="Neck Pain" cx="120" cy="72" r="9"/>
+              <circle class="pt" data-pain="Shoulder Pain" cx="171" cy="103" r="9"/>
+              <circle class="pt" data-pain="Back Pain" cx="120" cy="150" r="9"/>
+              <circle class="pt" data-pain="Arm Pain" cx="50" cy="145" r="9"/>
+              <circle class="pt" data-pain="Elbow Pain" cx="186" cy="180" r="9"/>
+              <circle class="pt" data-pain="Wrist Pain" cx="195" cy="248" r="9"/>
+              <circle class="pt" data-pain="Hip Pain" cx="100" cy="236" r="9"/>
+              <circle class="pt" data-pain="Leg Pain" cx="147" cy="282" r="9"/>
+              <circle class="pt" data-pain="Knee Pain" cx="90" cy="330" r="9"/>
+              <circle class="pt" data-pain="Ankle Pain" cx="150" cy="418" r="9"/>
+            </g>
+          </svg>
+        </div>
+
+        <ul class="pain-list" id="pain-list" aria-label="Pain point toggles">
+          <!-- populated by JS, mirrors the SVG markers -->
+        </ul>
+      </div>
+    </section>
+
+    <!-- ===================== STEP 03 — ACTIVITIES ===================== -->
+    <section class="panel" id="panel-activity">
+      <div class="panel-head">
+        <span class="panel-index">03</span>
+        <div>
+          <h2>What you'll do in them</h2>
+          <p class="panel-hint">Pick every activity these shoes need to survive.</p>
+        </div>
+      </div>
+      <div class="chip-row" id="activity-chips" role="group" aria-label="Activity selection"></div>
+    </section>
+
+    <!-- ===================== STEP 04 — BUDGET ===================== -->
+    <section class="panel" id="panel-budget">
+      <div class="panel-head">
+        <span class="panel-index">04</span>
+        <div>
+          <h2>Ceiling price</h2>
+          <p class="panel-hint">The most you're willing to spend, per pair.</p>
+        </div>
+      </div>
+
+      <div class="budget-row">
+        <input type="range" id="budget-slider" min="20" max="400" step="5" value="120">
+        <div class="budget-readout">
+          <span class="budget-currency">$</span>
+          <input type="number" id="budget-value" min="1" step="5" value="120">
+        </div>
+      </div>
+    </section>
+
+    <div class="submit-row">
+      <button type="submit" id="submit-btn">
+        <span class="btn-label">Find my shoes</span>
+        <span class="btn-spinner" aria-hidden="true"></span>
+      </button>
+      <p class="disclaimer">Not medical advice &mdash; suggestions are generated by a local language model.</p>
+    </div>
+  </form>
+
+  <section id="results" class="results" aria-live="polite"></section>
+</main>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
